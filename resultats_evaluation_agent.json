@@ -1,0 +1,38 @@
+{
+  "modele_llm": "ministral-3:3b",
+  "date": "2026-12-01",
+  "experience_A": {
+    "soignées": {
+      "bon_choix_1er_tour": 0.567,
+      "bons_arguments_1er_tour": 0.652,
+      "executable_1er_tour": 1.0,
+      "bon_choix_tour_complet": 0.633,
+      "bons_arguments_tour_complet": 0.739
+    },
+    "minimales": {
+      "bon_choix_1er_tour": 0.367,
+      "bons_arguments_1er_tour": 0.478,
+      "executable_1er_tour": 0.933,
+      "bon_choix_tour_complet": 0.7,
+      "bons_arguments_tour_complet": 0.783
+    }
+  },
+  "experience_B": {
+    "outil_appele": 1.0,
+    "chiffre_repris": 1.0,
+    "mise_en_garde_apres_simulation": 1.0,
+    "nb_tours": 12
+  },
+  "experience_C": {
+    "nb_clients": 200,
+    "taux_depart_echantillon": 0.22,
+    "auc_llm_seul": 0.691,
+    "auc_modele": 0.853,
+    "brier_llm_seul": 0.183,
+    "brier_modele": 0.121,
+    "brier_taux_moyen": 0.174,
+    "proba_moyenne_llm": 0.084,
+    "proba_moyenne_modele": 0.271,
+    "nb_valeurs_distinctes_llm": 11
+  }
+}

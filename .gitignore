@@ -1,0 +1,8 @@
+# Secrets : la clé d'API ne doit jamais être publiée
+.env
+# Fichiers de travail
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+.DS_Store
+.venv/
