@@ -123,3 +123,7 @@ Le LLM seul classe les clients beaucoup moins bien, et ses probabilités sont **
 ├── EXPLICATIONS.md           explications détaillées et préparation de l'exposé
 ├── requirements.txt, .env.example, .gitignore
 ```
+
+## Version pas à pas
+
+Le même projet découpé en étapes courtes, avec Claude comme LLM : voir [pas_a_pas/GUIDE.md](pas_a_pas/GUIDE.md).
