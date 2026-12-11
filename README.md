@@ -2,128 +2,93 @@
 
 Projet du module *Introduction à l'apprentissage automatique* (BUT 3 informatique), **sujet 7 : Classification × Tool use**.
 
-Un conseiller clientèle interroge un agent en langage naturel : « ce client risque-t-il de partir ? pourquoi ? et s'il passait en contrat annuel ? ». L'agent (un LLM) appelle des outils qui **prédisent** le risque avec un classifieur, **expliquent** les facteurs et **simulent** un changement, puis rédige la réponse.
+Un conseiller clientèle demande en français : « ce client risque-t-il de partir ? pourquoi ? et s'il passait en contrat annuel ? ». Un **LLM** (Claude) comprend la question et choisit un **outil** ; l'outil interroge un **modèle de classification** (régression logistique, scikit-learn) qui calcule la réponse ; le LLM la rédige.
 
-> 📘 Toutes les explications détaillées (chaque choix, chaque formule, le plan de l'exposé et les questions probables) sont dans **[EXPLICATIONS.md](EXPLICATIONS.md)**.
+> 📘 Toutes les explications, fichier par fichier, avec ce que chaque script doit afficher et des questions pour se tester : **[GUIDE.md](GUIDE.md)**.
+>
+> 🎤 Pourquoi chaque choix, les chiffres obtenus, le plan de l'exposé et les questions probables avec leurs réponses : **[EXPLICATIONS.md](EXPLICATIONS.md)**.
 
-## Installation et lancement
+## Installation
 
 Python 3.10 ou plus récent. Depuis ce dossier :
 
 ```bash
-uv venv --python 3.12
+python -m venv .venv
 source .venv/bin/activate          # Windows : .venv\Scripts\activate
-uv pip install -r requirements.txt
+pip install -r requirements.txt     # installe aussi le dossier assistant/ (ligne -e .)
+cp .env.example .env               # Windows : copy .env.example .env
 ```
 
-**Le LLM** : copiez `.env.example` en `.env` et complétez les trois lignes. Deux possibilités :
+Mets ta clé API Anthropic dans `.env`. Ce fichier est exclu du dépôt par `.gitignore` : **aucune clé n'est dans le code**. Le modèle et les outils marchent sans clé ; seuls l'agent, la page web et les expériences en ont besoin.
 
-- **Mistral** (gratuit, comme aux TP6 et TP7) : une clé créée sur [console.mistral.ai](https://console.mistral.ai), modèle `ministral-8b-latest` ;
-- **Ollama** (local, sans clé ni limite, rien ne quitte l'ordinateur) : `ollama pull ministral-3:3b`, puis `LLM_BASE_URL=http://localhost:11434/v1`, `LLM_API_KEY=ollama`, `LLM_MODEL=ministral-3:3b`.
+## Lancement
 
-Le fichier `.env` est exclu du dépôt (`.gitignore`) : **aucune clé n'est dans le code**.
-
-**Lancer l'application** :
+Toutes les commandes se lancent **depuis la racine du projet**. **Les fichiers numérotés (`00_` à `12_`) sont ceux à lancer, dans l'ordre**, rangés dans `0_installation/`, `1_ia_predictive/` et `2_ia_generative/`. Le dossier `assistant/` contient le code qu'ils réutilisent.
 
 ```bash
-streamlit run app.py
+streamlit run 2_ia_generative/11_app.py      # la page web, puis http://localhost:8501
+python 2_ia_generative/10_agent.py --demo    # l'agent en console, sur le scénario du sujet
+python 1_ia_predictive/05_predire.py         # un outil seul, sans LLM (idem 06_expliquer.py, 07_simuler.py)
 ```
 
-puis ouvrir http://localhost:8501. Le modèle est déjà entraîné (`modele/`) ; pour le réentraîner, exécutez `01_Modele_Churn.ipynb`.
-
-**Autres commandes** :
+Le modèle est déjà entraîné (`modele/modele.joblib`). Pour tout refaire :
 
 ```bash
-python agent.py              # l'agent en mode console
-python -m pytest -q          # 14 tests, sans LLM
+python 1_ia_predictive/01_explorer_donnees.py
+python 1_ia_predictive/02_preparer_donnees.py  # → data/train.csv, data/test.csv
+python 1_ia_predictive/03_entrainer_modele.py  # → modele/modele.joblib
+python 1_ia_predictive/04_evaluer_modele.py
 ```
+
+## Comment les fichiers s'enchaînent
+
+```
+data/telco_churn.csv ──► 1_ia_predictive/01 à 04 ──► data/train.csv, data/test.csv, modele/modele.joblib
+                                                                                  │
+             2_ia_generative/11_app.py ◄── assistant/agent.py ◄── assistant/outils/ ◄┘
+                    (page web)                (LLM + boucle)          (3 outils)
+```
+
+### Les scripts à lancer, dans l'ordre (dossiers `0_`, `1_`, `2_`)
+
+| Script | Ce qu'il fait |
+|---|---|
+| `0_installation/00_verifier_connexion.py` | Vérifie que la connexion à Claude marche (clé API, nom du modèle). |
+| `1_ia_predictive/01_explorer_donnees.py` | Regarde les données : taille, taux de départ, départs selon le contrat, l'internet et l'ancienneté. |
+| `1_ia_predictive/02_preparer_donnees.py` | Garde 8 variables et coupe les clients en 80 % d'entraînement et 20 % de test, avec stratification. |
+| `1_ia_predictive/03_entrainer_modele.py` | Entraîne la régression logistique (après one-hot et standardisation) et l'enregistre. |
+| `1_ia_predictive/04_evaluer_modele.py` | Évalue le modèle sur le test : matrice de confusion, précision, rappel, AUC, seuils, calibration. |
+| `1_ia_predictive/05_predire.py`, `1_ia_predictive/06_expliquer.py`, `1_ia_predictive/07_simuler.py` | Montrent chacun un outil, sans LLM. |
+| `2_ia_generative/08_llm_seul.py` | Montre ce que le LLM sait faire seul : il ne connaît pas nos clients et n'a pas de mémoire. |
+| `2_ia_generative/09_un_outil_a_la_main.py` | Un appel d'outil fait à la main, message par message. |
+| `2_ia_generative/10_agent.py` | L'agent en console : `--demo` enchaîne les 3 questions du sujet. |
+| `2_ia_generative/11_app.py` | La **page web** Streamlit : choix du client, son risque calculé par le modèle seul, et la discussion avec l'agent. Chaque réponse montre les outils appelés, leurs arguments et leurs résultats. Lancement : `streamlit run 2_ia_generative/11_app.py`. |
+| `2_ia_generative/12_evaluer_agent.py` | Mesure si l'agent choisit le bon outil, sur 10 questions annotées à la main. |
+
+### Le code réutilisé par ces scripts (dossier `assistant/`)
+
+Ces fichiers n'ont pas de numéro, car un fichier dont le nom commence par un chiffre ne peut pas être importé en Python. `pyproject.toml` décrit ce paquet pour que `pip` puisse l'installer.
+
+| Fichier | Rôle |
+|---|---|
+| `assistant/agent.py` | L'**agent** : la consigne, et la boucle qui envoie la question et les outils au LLM, exécute les outils demandés, renvoie les résultats, jusqu'à la réponse finale. La conversation sert de mémoire. Importé par `2_ia_generative/10_agent.py` (console), `2_ia_generative/11_app.py` et `2_ia_generative/12_evaluer_agent.py`. |
+| `assistant/llm.py` | La **connexion à Claude** (bibliothèque `anthropic`) : client, nom du modèle, réglages communs. |
+| `assistant/chemins.py` | Les **chemins** des données et du modèle, pour que tout marche quel que soit le dossier de lancement. |
+| `assistant/outils/descriptions.py` | Les **descriptions des outils** (JSON Schema) envoyées au LLM, et le lien entre leur nom et la fonction Python. Les `enum` empêchent le LLM d'inventer des valeurs. |
+| `assistant/outils/chargement.py` | Charge **une seule fois** le modèle et les clients, et retrouve le profil d'un client. |
+| `assistant/outils/predire.py` | `predire_risque` : probabilité de départ et niveau (faible, modéré, élevé). |
+| `assistant/outils/expliquer.py` | `expliquer_risque` : les facteurs qui augmentent ou diminuent le risque, par rapport à un client moyen (contributions exactes de la régression logistique, c'est-à-dire des valeurs SHAP). |
+| `assistant/outils/simuler.py` | `simuler_changement` : le risque si le contrat, le paiement ou une option changeait, avec vérification des valeurs reçues. |
+| `data/` | `telco_churn.csv` (les données d'origine), `train.csv` et `test.csv` (produits par `1_ia_predictive/02_preparer_donnees.py`). Les clients du test, jamais vus par le modèle, sont les clients de l'assistant. |
+| `modele/modele.joblib` | Le modèle entraîné (préparation + régression logistique), produit par `1_ia_predictive/03_entrainer_modele.py`. |
 
 ## Les données
 
-**Telco Customer Churn**, IBM, dépôt GitHub [IBM/telco-customer-churn-on-icp4d](https://github.com/IBM/telco-customer-churn-on-icp4d), **licence Apache 2.0** (le jeu du TP2) : 7 043 clients d'un opérateur télécom américain (contrat, ancienneté, services, paiement, facture) et la cible `Churn` (le client est-il parti dans le dernier mois ?), 26,5 % de départs.
-
-Découpage 80 / 20 stratifié (`random_state=42`). Le **jeu de test (1 409 clients) sert de portefeuille** à l'application : l'agent ne travaille que sur des clients que le modèle n'a jamais vus.
-
-## Le rôle de chaque notion
-
-| Notion | Rôle | Fichiers |
-|---|---|---|
-| **Classification** (IA prédictive) | Une régression logistique (16 variables) prédit la probabilité de départ. Ses contributions exactes (valeurs SHAP d'un modèle linéaire) expliquent chaque prédiction ; on rejoue la prédiction sur un profil modifié pour simuler un changement. | `01_Modele_Churn.ipynb`, `modele/` |
-| **Tool use** (IA générative) | Un LLM comprend la question, choisit parmi 5 outils en lecture seule (`profil_client`, `predire_risque`, `expliquer_risque`, `simuler_changement`, `lister_clients_a_risque`), remplit leurs arguments, puis rédige la réponse à partir des résultats. | `outils.py`, `agent.py` |
-
-Sans le classifieur, le LLM devrait inventer les chiffres (expérience C) ; sans le LLM, le conseiller devrait manipuler le modèle lui-même. L'interface montre les deux : la discussion, avec le détail de chaque appel d'outil, et la fiche du client, calculée par le modèle seul.
-
-## Résultats des expériences
-
-### Expérience 1 — Classification : quel modèle ? (notebook 01)
-
-Validation croisée à 5 plis sur l'entraînement, AUC, hyperparamètres réglés par `GridSearchCV`. Règle fixée à l'avance : XGBoost n'est retenu que s'il bat la régression logistique de plus d'un écart-type.
-
-| Modèle | AUC (CV) |
-|---|---|
-| Baseline (`DummyClassifier`) | 0,500 |
-| **Régression logistique** (`C = 0,1`) — **retenue** | **0,845 ± 0,012** |
-| XGBoost (profondeur 2, taux 0,03) | 0,850 ± 0,012 |
-
-Écart de 0,005, inférieur à l'écart-type : on retient la régression logistique, aux explications exactes et aux probabilités calibrées.
-
-**Évaluation finale, une seule fois, sur le test** : AUC **0,840** · précision 0,64 et rappel 0,55 au seuil de 0,5 · score de Brier **0,139** (baseline 0,195) · courbe de calibration proche de la diagonale ([figures/calibration.png](figures/calibration.png)).
-
-**Choix des variables** : retirer `gender` (équité), `TotalCharges` (= ancienneté × facture) et `MonthlyCharges` (prédite à R² = 0,999 par les services souscrits, avec un coefficient trompeur) ne change pas l'AUC (0,846 → 0,845).
-
-### Expérience 2 — Tool use : évaluer l'agent (notebook 02)
-
-LLM : `ministral-3:3b` (local, Ollama), `temperature=0`, décembre 2026.
-
-**A. Choix des outils et des arguments** sur 30 questions annotées à la main (23 avec des arguments attendus), avec les descriptions d'outils de l'application (soignées, avec `enum`) ou des descriptions minimales (une ligne, sans détail des paramètres). Mesure stricte au **premier tour** (un seul appel), puis sur le **tour complet** de l'agent (toute la boucle) :
-
-| Descriptions | 1er tour : bon outil | 1er tour : bons arguments | 1er tour : appels acceptés par les outils | Tour complet : bon outil | Tour complet : bons arguments |
-|---|---|---|---|---|---|
-| **soignées** | **57 %** | **65 %** | **100 %** | 63 % | 74 % |
-| minimales | 37 % | 48 % | 93 % | 70 % | 78 % |
-
-Au premier tour, les descriptions soignées font gagner environ 20 points de bons choix et 17 points de bons arguments, et aucun appel n'est refusé : l'`enum` empêche le LLM d'inventer des valeurs. Sur le tour complet, l'écart disparaît dans le bruit : le petit modèle (3 milliards de paramètres) se rattrape parfois avec les descriptions minimales en lisant les erreurs, et il se trompe souvent, quelle que soit la version (il consulte le profil puis s'arrête, ou demande une précision au lieu d'appeler l'outil). Les scores varient d'un passage à l'autre : au premier tour, 67 %, 53 % puis 57 % pour la même version. **Avant la soutenance, relancer ce notebook avec un modèle plus gros (`ministral-8b-latest` chez Mistral).**
-
-**B. Fidélité** sur 4 conversations de 3 questions (« risque ? », « pourquoi ? », « et s'il passait en contrat annuel ? »), avec l'agent complet : **12 tours sur 12** appellent le bon outil, **12 sur 12** reprennent le chiffre de l'outil (à un point près), et **4 simulations sur 4** sont suivies d'une mise en garde. Sur le scénario du sujet, l'agent est fiable.
-
-**C. Le LLM seul contre le modèle**, sur 200 clients tirés au hasard (22 % de départs) : le LLM reçoit le profil **sans outil** et répond par une sortie structurée (Pydantic).
-
-| | AUC | Score de Brier | Probabilité moyenne prédite |
-|---|---|---|---|
-| **Modèle (régression logistique)** | **0,85** | **0,121** | 27 % |
-| LLM seul (`ministral-3:3b`) | 0,69 | 0,183 | 8 % |
-| Donner à tous le taux moyen (26,5 %) | 0,50 | 0,174 | 26,5 % |
-
-Le LLM seul classe les clients beaucoup moins bien, et ses probabilités sont **pires que de donner à tout le monde le taux moyen** : il sous-estime fortement le risque (8 % en moyenne pour 22 % de départs réels) et n'utilise que 11 valeurs différentes. Le classifieur est indispensable. (Un premier essai sur seulement 60 clients donnait deux AUC égales : un si petit échantillon trompe.)
+**Telco Customer Churn**, IBM, licence Apache 2.0 : 7 043 clients d'un opérateur télécom américain et la cible `Churn` (le client est-il parti ?), 26,5 % de départs.
 
 ## Limites
 
-- **Corrélation n'est pas causalité** : les facteurs et les simulations décrivent ce que le modèle a appris sur des clients passés, pas l'effet garanti d'une action. Seul un test A/B mesurerait l'effet réel d'une offre.
-- **Rappel moyen** (0,55 au seuil de 0,5) : les départs dus à des causes absentes des données restent invisibles. L'agent donne donc une probabilité, pas un verdict ; le seuil d'appel est une décision métier.
-- **Données limitées** : un seul opérateur américain, sans date ni historique. Une **remise** ne peut pas être simulée (le prix est entièrement déterminé par les services dans les données).
-- **Le petit LLM local se trompe souvent sur une question isolée** (environ 2 fois sur 3 seulement le bon outil sur le tour complet) : il demande des précisions inutiles ou s'arrête après avoir lu le profil. Il peut aussi mal lire un résultat : une première version présentait « le risque si ce facteur était moyen » comme « le risque avec un contrat annuel » (corrigé en renommant le champ). Le panneau des appels d'outil permet au conseiller de vérifier.
-- **Les descriptions ont été retouchées après avoir lu les erreurs** du jeu de test (format de l'identifiant, outil de liste) : les scores de l'expérience A sont donc un peu optimistes ; il faudrait un second jeu de questions, jamais vu, pour les confirmer.
-- **Évaluation de petite taille** (30 questions, 12 tours, 200 clients) : des ordres de grandeur. Les scores dépendent du LLM et de la date.
-- **Confidentialité** : avec un fournisseur en ligne, les profils renvoyés par les outils partent chez lui. Avec Ollama, rien ne quitte l'ordinateur.
-
-## Structure du dépôt
-
-```
-├── app.py                    interface web (Streamlit)
-├── agent.py                  boucle de l'agent, consigne système, mode console
-├── outils.py                 les 5 outils et leurs descriptions (JSON Schema)
-├── donnees.py                chargement, nettoyage, traduction anglais ↔ français
-├── 01_Modele_Churn.ipynb     expérience prédictive, évaluation, enregistrement du modèle
-├── 02_Evaluation_Agent.ipynb expérience générative (A, B, C)
-├── resultats_*.json / .csv    résultats bruts des expériences de l'agent
-├── modele/                   modèle entraîné (joblib) et ses informations (JSON)
-├── figures/                  courbes ROC, calibration, importance, LLM seul / modèle
-├── data/telco_churn.csv      les données
-├── tests/test_outils.py      tests automatiques (sans LLM)
-├── EXPLICATIONS.md           explications détaillées et préparation de l'exposé
-├── requirements.txt, .env.example, .gitignore
-```
-
-## Version pas à pas
-
-Le même projet découpé en étapes courtes, avec Claude comme LLM : voir [pas_a_pas/GUIDE.md](pas_a_pas/GUIDE.md).
+- **Corrélation n'est pas causalité** : les facteurs et les simulations décrivent ce que le modèle a appris sur des clients passés, pas l'effet garanti d'une action.
+- **Rappel moyen** (environ 0,53 au seuil de 0,5) : l'agent donne une probabilité, pas un verdict ; le seuil d'appel est une décision métier.
+- **Évaluation de l'agent sur 10 questions** seulement : un ordre de grandeur.
+- **Confidentialité** : les résultats des outils (profils de clients) sont envoyés à Anthropic.

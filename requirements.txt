@@ -1,13 +1,10 @@
-# Les bibliothèques du cours (requirements.txt du dépôt du module) et l'interface web
-numpy
 pandas>=2.2
-matplotlib
+numpy
 scikit-learn>=1.6
-xgboost>=2.1
 joblib
-jupyterlab
-openai>=2.0
+anthropic>=2.15
 python-dotenv
-pydantic>=2.0
 streamlit>=1.40
-pytest
+
+# Le code du projet (dossier assistant/), installé en mode modifiable : importable depuis tous les dossiers
+-e .
