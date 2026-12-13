@@ -1,44 +1,73 @@
 """L'application web de l'assistant anti-départ.
 
-    streamlit run app.py
+    python app.py        puis ouvrir http://127.0.0.1:7860
 """
-import streamlit as st
+import json
+
+import gradio as gr
 
 from assistant.agent import repondre
 from assistant.outils import clients, predire_risque
 
-st.set_page_config(page_title="Assistant anti-départ", page_icon="📞")
-st.title("📞 Assistant anti-départ")
+CLIENT_PAR_DEFAUT = "6230-BSUXY"
+EXEMPLES = ["Ce client risque-t-il de partir ?", "Pourquoi ?", "Et s'il passait en contrat annuel ?"]
 
-# La barre latérale : la fiche du client et son risque, calculé par le modèle seul (sans le LLM)
-identifiants = list(clients.index)
-client_ouvert = st.sidebar.selectbox("Fiche client", identifiants, index=identifiants.index("6230-BSUXY"))
-fiche = predire_risque(client_ouvert)
-st.sidebar.metric("Risque selon le modèle", f"{fiche['probabilite_depart_pourcent']:.0f} %", fiche["niveau"],
-                  delta_color="off")
-if st.sidebar.button("Nouvelle conversation"):
-    st.session_state.clear()
 
-# Streamlit relance tout le script à chaque action : ce qui doit rester est rangé dans session_state
-st.session_state.setdefault("conversation", [])   # la mémoire envoyée au LLM
-st.session_state.setdefault("affichage", [])      # ce qu'on montre à l'écran
+def afficher_risque(id_client):
+    """La fiche à gauche : le risque calculé par le modèle seul, sans le LLM."""
+    fiche = predire_risque(id_client)
+    return f"# {fiche['probabilite_depart_pourcent']:.0f} %\nRisque **{fiche['niveau']}** selon le modèle"
 
-for role, texte, journal in st.session_state.affichage:
-    with st.chat_message(role):
-        for nom, arguments, resultat in journal:
-            with st.expander(f"🔧 outil appelé : {nom}"):
-                st.code(f"arguments : {arguments}\nrésultat  : {resultat}", wrap_lines=True)
-        st.markdown(texte)
 
-question = st.chat_input("Ex. : Ce client risque-t-il de partir ? Pourquoi ? Et s'il passait en contrat annuel ?")
-if question:
-    avant = len(st.session_state.conversation)
+def message_outil(nom, arguments, resultat):
+    """Un appel d'outil, affiché dans un encadré repliable."""
+    if not resultat.startswith("Erreur"):
+        resultat = json.dumps(json.loads(resultat), ensure_ascii=False, indent=2)
+    contenu = f"```\narguments : {arguments}\nrésultat : {resultat}\n```"
+    return gr.ChatMessage(role="assistant", content=contenu, metadata={"title": f"🔧 outil appelé : {nom}", "status": "done"})
+
+
+def envoyer(question, id_client, conversation, messages):
+    """Appelée quand le conseiller envoie une question. Chaque « yield » met la page à jour.
+
+    « conversation » est la mémoire envoyée au LLM, « messages » ce qu'on montre à l'écran.
+    """
+    if not question.strip():
+        return
+    messages = messages + [gr.ChatMessage(role="user", content=question)]
+    yield "", conversation, messages                  # la question s'affiche tout de suite
+
+    avant = len(conversation)
     try:
-        with st.spinner("L'agent réfléchit…"):
-            reponse, journal = repondre(st.session_state.conversation, question, client_ouvert=client_ouvert)
-    except Exception as erreur:                   # clé d'API absente, réseau coupé…
-        del st.session_state.conversation[avant:]  # on oublie l'échange raté
-        st.error(f"Le LLM n'a pas pu répondre. Vérifiez la clé d'API dans le fichier .env.\n\n{erreur}")
-    else:
-        st.session_state.affichage += [("user", question, []), ("assistant", reponse, journal)]
-        st.rerun()
+        reponse, journal = repondre(conversation, question, client_ouvert=id_client)
+    except Exception as erreur:                       # clé d'API absente, réseau coupé…
+        del conversation[avant:]                      # on oublie l'échange raté
+        reponse, journal = f"⚠️ Le LLM n'a pas pu répondre. Vérifiez la clé d'API dans `.env`.\n\n{erreur}", []
+
+    messages += [message_outil(*appel) for appel in journal]
+    messages.append(gr.ChatMessage(role="assistant", content=reponse))
+    yield "", conversation, messages
+
+
+with gr.Blocks(title="Assistant anti-départ", analytics_enabled=False) as application:
+    gr.Markdown("# 📞 Assistant anti-départ")
+    conversation = gr.State([])                       # une mémoire par visiteur
+    with gr.Row():
+        with gr.Column(scale=1, min_width=240):
+            client = gr.Dropdown(list(clients.index), value=CLIENT_PAR_DEFAUT, label="Fiche client")
+            risque = gr.Markdown(afficher_risque(CLIENT_PAR_DEFAUT))
+            effacer = gr.Button("Nouvelle conversation")
+        with gr.Column(scale=4):
+            discussion = gr.Chatbot(label="Discussion", height=520)
+            question = gr.Textbox(show_label=False, placeholder="Posez une question sur ce client, puis Entrée",
+                                  submit_btn=True)
+            gr.Examples(EXEMPLES, inputs=question)
+
+    # Les liens entre les actions de l'utilisateur et nos fonctions
+    client.change(afficher_risque, inputs=client, outputs=risque)
+    question.submit(envoyer, inputs=[question, client, conversation, discussion],
+                    outputs=[question, conversation, discussion])
+    effacer.click(lambda: ([], []), outputs=[conversation, discussion])
+
+if __name__ == "__main__":
+    application.launch()

@@ -35,10 +35,10 @@ Mettez votre clé Anthropic dans `.env`. Ce fichier est exclu du dépôt par `.g
 ## Lancement
 
 ```bash
-streamlit run app.py
+python app.py
 ```
 
-La page s'ouvre sur <http://localhost:8501>. On choisit une fiche client à gauche (son risque est calculé par le modèle seul), puis on discute avec l'agent. Chaque réponse montre les outils appelés, leurs arguments et leurs résultats.
+La page s'ouvre sur <http://127.0.0.1:7860>. On choisit une fiche client à gauche (son risque est calculé par le modèle seul), puis on discute avec l'agent. Chaque réponse montre les outils appelés, leurs arguments et leurs résultats.
 
 Le modèle est déjà entraîné (`modele/modele.joblib`). Pour le refaire et rejouer les deux expériences :
 
@@ -67,7 +67,7 @@ Pour une question du conseiller :
 
 | Fichier | Rôle |
 |---|---|
-| `app.py` | La page web (Streamlit). |
+| `app.py` | La page web (Gradio). |
 | `assistant/agent.py` | L'agent : consigne, description des outils, boucle LLM + outils, mémoire de la conversation. |
 | `assistant/outils.py` | Les trois outils : `predire_risque`, `expliquer_risque`, `simuler_changement`. |
 | `assistant/donnees.py` | Les données : variables retenues et découpage 80 % / 20 %. |

@@ -4,4 +4,4 @@ scikit-learn>=1.6,<1.10
 joblib
 anthropic>=2.15
 python-dotenv
-streamlit>=1.40
+gradio>=6,<7
