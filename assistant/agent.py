@@ -19,14 +19,16 @@ def executer(appel):
 
 
 def repondre(conversation, question, client_ouvert=None, max_etapes=5):
-    conversation.append({"role": "user", "content": question})
-    # L'API n'accepte que les rôles "user" et "assistant" dans messages : le client ouvert va donc dans la consigne
-    consigne = CONSIGNE
+    # Le client ouvert est écrit dans le message de la question, pas dans la consigne : la consigne et l'historique
+    # ne changent jamais, ils ne font que s'allonger. Modifier la consigne quand le conseiller change de fiche fait
+    # refuser la requête par l'API (les blocs de réflexion déjà reçus sont liés à la consigne d'origine).
+    contenu = question
     if client_ouvert:
-        consigne += f"\nLe conseiller a ouvert la fiche du client {client_ouvert} : « ce client » = lui."
+        contenu = f"(Fiche ouverte : client {client_ouvert}. « Ce client » = lui.)\n{question}"
+    conversation.append({"role": "user", "content": contenu})
     journal = []
     for _ in range(max_etapes):
-        reponse = client.beta.messages.create(model=MODELE, **REGLAGES, system=consigne, tools=OUTILS,
+        reponse = client.beta.messages.create(model=MODELE, **REGLAGES, system=CONSIGNE, tools=OUTILS,
                                               messages=conversation)
         if reponse.stop_reason == "refusal":
             return "Le modèle a refusé de répondre à cette demande.", journal

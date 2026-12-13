@@ -12,7 +12,7 @@ st.title("📞 Assistant anti-départ")
 clients = list(CLIENTS.index)
 client_ouvert = st.sidebar.selectbox("Fiche client", clients, index=clients.index("6230-BSUXY"))
 fiche = predire_risque(client_ouvert)
-st.sidebar.metric("Risque selon le modèle", f"{fiche['probabilite_depart_pourcent']:.0f} %", fiche["niveau"])
+st.sidebar.metric("Risque selon le modèle", f"{fiche['probabilite_depart_pourcent']:.0f} %", fiche["niveau"], delta_color="off")
 if st.sidebar.button("Nouvelle conversation"):
     st.session_state.clear()
 
@@ -24,7 +24,7 @@ for role, texte, journal in st.session_state.affichage:
     with st.chat_message(role):
         for nom, arguments, resultat in journal:
             with st.expander(f"🔧 outil appelé : {nom}"):
-                st.code(f"arguments : {arguments}\nrésultat  : {resultat}")
+                st.code(f"arguments : {arguments}\nrésultat  : {resultat}", wrap_lines=True)
         st.markdown(texte)
 
 question = st.chat_input("Ex. : Ce client risque-t-il de partir ? Pourquoi ? Et s'il passait en contrat annuel ?")

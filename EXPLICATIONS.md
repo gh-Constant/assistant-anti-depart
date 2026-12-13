@@ -168,7 +168,7 @@ Le script affiche d'abord le **modèle bête** (`DummyClassifier`, qui répond t
 | Exactitude | 0,79 | à comparer aux 0,735 du modèle bête |
 | **Score de Brier** | **0,140** (baseline 0,195) | erreur quadratique moyenne entre probabilité et réalité (0 = parfait) ; la baseline donne à tous le taux moyen |
 
-Le score de Brier n'est pas calculé par les scripts : il est donné ici pour compléter la calibration.
+Le script compare ces mesures au modèle bête, sur les mêmes clients du test : c'est l'**expérience** de la partie classification.
 
 ### Pourquoi l'agent ne répond pas « oui » ou « non »
 
@@ -328,7 +328,7 @@ Ce qu'il faut savoir expliquer :
 - **Le modèle n'exécute rien.** Claude répond par un **bloc `tool_use`** : une demande structurée (nom de l'outil + arguments). Son `stop_reason` vaut alors `tool_use`. C'est le programme qui exécute la fonction, puis renvoie le résultat dans un **bloc `tool_result`**, relié à la demande par **`tool_use_id`**, à l'intérieur d'un message `user`.
 - **Plusieurs outils par tour** : pour une question composée, Claude peut demander plusieurs outils d'un coup ; la boucle les exécute tous et renvoie tous les résultats dans **un seul** message avant de le rappeler.
 - **La mémoire** : le LLM n'a pas de mémoire (`08_llm_seul.py` le montre). La liste `conversation` garde questions, demandes d'outils et résultats, et elle est renvoyée à chaque appel. C'est pour cela que « Pourquoi ? », seul, fonctionne.
-- **Le client ouvert** : la consigne (`system=`) est complétée par « le conseiller a ouvert la fiche du client 6230-BSUXY : « ce client » = lui ». Cette phrase ne peut pas aller dans la conversation : l'API n'accepte que les rôles `user` et `assistant` dans `messages`.
+- **Le client ouvert** : la question est précédée de « (Fiche ouverte : client 6230-BSUXY. « Ce client » = lui.) ». Pourquoi pas dans la consigne (`system=`) ? Parce qu'il change quand le conseiller change de fiche : l'API refuse alors la requête (erreur 400), les blocs de réflexion déjà reçus étant liés à la consigne d'origine. La règle : on **ajoute** à la conversation, on ne modifie jamais ce qui est passé.
 - **Les garde-fous** : une limite d'étapes (`max_etapes=5`) contre les boucles infinies ; `executer` renvoie « Erreur : … » au modèle au lieu de planter (il peut corriger son appel ou l'expliquer) ; un refus du modèle (`stop_reason == "refusal"`) est signalé au lieu de planter ; les arguments sont vérifiés dans les outils (section 8).
 - **Les réglages** (`assistant/llm.py`) : `effort: "low"` (Claude réfléchit peu avant de répondre, ce qui suffit pour choisir un outil) ; `fallbacks` (si le modèle refuse une demande par sécurité, l'API la relance sur un autre modèle Claude) ; **pas de `temperature`**, que Claude Opus 5.5 n'accepte plus. Le texte varie donc d'une fois à l'autre ; les **chiffres** non, puisqu'ils viennent des outils.
 - **La consigne** fixe les règles : « tout chiffre sur un client doit venir d'un outil », quel outil pour quelle question, réponses courtes en français, rappeler après une simulation que c'est une prédiction et pas une garantie.
@@ -364,7 +364,7 @@ Trois constats, à montrer avant l'agent :
 
 On évalue l'agent **comme un classifieur** : 10 questions écrites à la main, chacune avec l'outil attendu, et on compte les bons choix au premier appel. Les questions couvrent les trois outils et trois questions qui n'en demandent **aucun** (« Bonjour ! », une question de culture générale, un SMS à rédiger) : un bon agent n'appelle pas d'outil pour dire bonjour.
 
-D'après le guide, Claude Opus 5.5 obtient **10 / 10**. **Relance le script avant l'exposé** : le résultat dépend du modèle et du jour, et avec 10 questions, une erreur coûte 10 points.
+Le script compare deux versions : avec la consigne et les descriptions, Claude Opus 5.5 obtient **10 / 10** ; sans elles (il ne voit que les noms des outils), **8 / 10** : deux questions « pourquoi » et « et si » finissent sur `predire_risque`. C'est l'**expérience** de la partie tool use : la description d'un outil est un prompt. **Relance le script avant l'exposé** : le résultat dépend du modèle et du jour, et avec 10 questions, une erreur coûte 10 points.
 
 ### Les arguments et la lecture du résultat
 

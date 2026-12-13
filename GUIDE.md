@@ -93,17 +93,30 @@ python 1_ia_predictive/01_explorer_donnees.py
 👀 **Ce que tu dois voir** (extraits) :
 
 ```
-7043 clients et 21 colonnes
-→ 26.5% des clients sont partis
-
-Taux de départ selon le type de contrat
-Month-to-month    0.427
-One year          0.113
-Two year          0.028
-
-Taux de départ selon l'ancienneté (en mois)
-0-6      0.529
-49-72    0.095
+(7043, 21)
+...
+Churn
+No     5174
+Yes    1869
+Name: count, dtype: int64
+0.2653698707936959
+Contract
+Month-to-month    0.427097
+One year          0.112695
+Two year          0.028319
+Name: parti, dtype: float64
+InternetService
+DSL            0.189591
+Fiber optic    0.418928
+No             0.074050
+Name: parti, dtype: float64
+tenure
+(-1, 6]     0.529372
+(6, 12]     0.358865
+(12, 24]    0.287109
+(24, 48]    0.203890
+(48, 72]    0.095132
+Name: parti, dtype: float64
 ```
 
 🧠 **À comprendre** :
@@ -130,8 +143,8 @@ python 1_ia_predictive/02_preparer_donnees.py
 👀 **Ce que tu dois voir** :
 
 ```
-train : 5634 clients, 26.5% de départs → data/train.csv
-test  : 1409 clients, 26.5% de départs → data/test.csv
+5634 0.2653532126375577
+1409 0.2654364797728886
 ```
 
 🧠 **À comprendre** :
@@ -160,25 +173,29 @@ python 1_ia_predictive/03_entrainer_modele.py
 👀 **Ce que tu dois voir** (extraits) :
 
 ```
-Modèle bête (« personne ne part ») : 73.5% de bonnes réponses
-
-Le premier client, AVANT préparation :
- tenure  SeniorCitizen       Contract InternetService    PaymentMethod ...
-     35              0 Month-to-month             DSL Electronic check ...
-
-… et APRÈS préparation (ce que voit vraiment le modèle) :
-   nombres__tenure                               = 0.10
-   categories__Contract_Month-to-month           = 1.00
-   categories__InternetService_DSL               = 1.00
-   ...
-   (20 colonnes en tout, les autres valent 0)
-
-Les poids appris (positif = augmente le risque, négatif = le diminue) :
-nombres__tenure                          -0.68
-categories__Contract_Two year            -0.57
-...
-categories__InternetService_Fiber optic   0.58
-categories__Contract_Month-to-month       0.62
+modèle bête : 0.7346467873624423
+régression logistique : 0.7996095136670217
+nombres__tenure                                       -0.683198
+categories__Contract_Two year                         -0.572937
+categories__InternetService_DSL                       -0.325322
+categories__TechSupport_No internet service           -0.257232
+categories__OnlineSecurity_No internet service        -0.257232
+categories__InternetService_No                        -0.257232
+categories__PaperlessBilling_No                       -0.213641
+categories__PaymentMethod_Credit card (automatic)     -0.156172
+categories__PaymentMethod_Bank transfer (automatic)   -0.116101
+categories__OnlineSecurity_Yes                        -0.089051
+categories__PaymentMethod_Mailed check                -0.050204
+categories__Contract_One year                         -0.044325
+categories__TechSupport_Yes                           -0.026139
+nombres__SeniorCitizen                                 0.086967
+categories__PaperlessBilling_Yes                       0.215022
+categories__TechSupport_No                             0.284752
+categories__PaymentMethod_Electronic check             0.323856
+categories__OnlineSecurity_No                          0.347664
+categories__InternetService_Fiber optic                0.583934
+categories__Contract_Month-to-month                    0.618642
+dtype: float64
 ```
 
 🧠 **À comprendre** :
@@ -210,19 +227,21 @@ python 1_ia_predictive/04_evaluer_modele.py
 👀 **Ce que tu dois voir** (extraits) :
 
 ```
-   restés, prédits « part »  (fausses alertes) : 115
-   partis, prédits « reste » (départs ratés)   : 176
-   partis, prédits « part »  (départs repérés) : 198
-   précision = 0.63 → quand le modèle dit « part », il a raison 63% du temps
-   rappel    = 0.53 → il repère 53% des clients qui partent vraiment
-   AUC = 0.837   (0,5 = hasard, 1 = parfait)
-   seuil 20% : on appelle  683 clients, précision 0.47, rappel 0.85
-   seuil 50% : on appelle  313 clients, précision 0.63, rappel 0.53
-   seuil 70% : on appelle   96 clients, précision 0.74, rappel 0.19
-tranche     clients  proba_annoncee  departs_reels
-(0.0, 0.2]      726            0.07           0.08
-(0.2, 0.4]      253            0.29           0.29
-(0.6, 0.8]      197            0.70           0.70
+modèle bête            exactitude 0.735 | AUC 0.500 | Brier 0.195
+régression logistique  exactitude 0.793 | AUC 0.837 | Brier 0.140
+vrais négatifs 920 | fausses alertes 115 | départs ratés 176 | départs repérés 198
+précision : 0.63
+rappel : 0.53
+AUC : 0.837
+0.2 683 0.47 0.85
+0.5 313 0.63 0.53
+0.7 96 0.74 0.19
+               proba     parti
+tranche                       
+(0.0, 0.2]  0.071027  0.075758
+(0.2, 0.4]  0.292452  0.288538
+(0.4, 0.6]  0.497615  0.463519
+(0.6, 0.8]  0.696193  0.700508
 ```
 
 🧠 **À comprendre** :
@@ -252,10 +271,9 @@ python 1_ia_predictive/05_predire.py
 👀 **Ce que tu dois voir** :
 
 ```
-{'id_client': '6230-BSUXY', 'probabilite_depart_pourcent': 79.3, 'niveau': 'élevé'} → en réalité, ce client est PARTI
-{'id_client': '0480-KYJVA', 'probabilite_depart_pourcent': 0.7, 'niveau': 'faible'} → en réalité, ce client est RESTÉ
-Et avec un identifiant qui n'existe pas :
-   Erreur : client inconnu : 0000-AAAAA
+{'id_client': '6230-BSUXY', 'probabilite_depart_pourcent': 79.3, 'niveau': 'élevé'} | réalité : 1
+{'id_client': '0480-KYJVA', 'probabilite_depart_pourcent': 0.7, 'niveau': 'faible'} | réalité : 0
+{'id_client': '4376-KFVRS', 'probabilite_depart_pourcent': 3.6, 'niveau': 'faible'} | réalité : 0
 ```
 
 🧠 **À comprendre** :
@@ -279,15 +297,12 @@ python 1_ia_predictive/06_expliquer.py
 👀 **Ce que tu dois voir** :
 
 ```
-Client 6230-BSUXY : risque 79.3 % (un client moyen : 17.1 %)
-
-   ancienneté (en mois)      = 1                         → augmente le risque  (+17.8 points)
-   accès internet            = fibre                     → augmente le risque  (+9.3 points)
-   type de contrat           = mensuel (sans engagement) → augmente le risque  (+7.9 points)
-   moyen de paiement         = chèque électronique ...   → augmente le risque  (+5.1 points)
-   option sécurité en ligne  = non                       → augmente le risque  (+4.5 points)
-
-Vérification : modèle = 79.3 %, notre décomposition = 79.3 %
+79.3 17.1
+{'facteur': 'ancienneté (en mois)', 'valeur_du_client': '1', 'effet': 'augmente le risque', 'effet_en_points': 17.8}
+{'facteur': 'accès internet', 'valeur_du_client': 'fibre', 'effet': 'augmente le risque', 'effet_en_points': 9.3}
+{'facteur': 'type de contrat', 'valeur_du_client': 'mensuel (sans engagement)', 'effet': 'augmente le risque', 'effet_en_points': 7.9}
+{'facteur': 'moyen de paiement', 'valeur_du_client': 'chèque électronique (paiement manuel)', 'effet': 'augmente le risque', 'effet_en_points': 5.1}
+{'facteur': 'option sécurité en ligne', 'valeur_du_client': 'non', 'effet': 'augmente le risque', 'effet_en_points': 4.5}
 ```
 
 🧠 **À comprendre** :
@@ -316,15 +331,9 @@ python 1_ia_predictive/07_simuler.py
 👀 **Ce que tu dois voir** :
 
 ```
-{'Contract': 'One year'}                       79.3 % → 66.3 % (-12.9 points)
-{'Contract': 'Two year'}                       79.3 % → 53.7 % (-25.5 points)
-{'Contract': 'Two year', 'PaymentMethod': ..., 'TechSupport': 'Yes'}   79.3 % → 34.5 % (-44.8 points)
-
-Sur TOUS les clients au mois, si on les passait en contrat d'un an :
-   risque moyen 42.9% → 30.1%
-
-Et si le LLM envoie une valeur inventée :
-   Erreur : valeur « annuel » impossible pour Contract. Possibles : ['Month-to-month', 'One year', 'Two year']
+{'id_client': '6230-BSUXY', 'changements': {'Contract': 'One year'}, 'risque_actuel_pourcent': 79.3, 'risque_apres_changement_pourcent': 66.3, 'variation_en_points': -12.9, 'attention': "c'est ce que prédit le modèle (une corrélation), pas une garantie"}
+{'id_client': '6230-BSUXY', 'changements': {'Contract': 'Two year'}, 'risque_actuel_pourcent': 79.3, 'risque_apres_changement_pourcent': 53.7, 'variation_en_points': -25.5, 'attention': "c'est ce que prédit le modèle (une corrélation), pas une garantie"}
+{'id_client': '6230-BSUXY', 'changements': {'Contract': 'Two year', 'PaymentMethod': 'Credit card (automatic)', 'TechSupport': 'Yes'}, 'risque_actuel_pourcent': 79.3, 'risque_apres_changement_pourcent': 34.5, 'variation_en_points': -44.8, 'attention': "c'est ce que prédit le modèle (une corrélation), pas une garantie"}
 ```
 
 🧠 **À comprendre** :
@@ -442,7 +451,7 @@ C'est une prédiction du modèle, pas une garantie. ...
 
 - **La boucle** : on appelle le LLM ; si sa réponse contient des blocs `tool_use`, on exécute **tous** les outils demandés, on renvoie tous les `tool_result` dans **un seul** message `user`, et on recommence ; s'il n'y a plus de `tool_use`, c'est la réponse finale. C'est ça, un **agent**.
 - **Le choix de l'outil**, c'est le LLM qui le fait, en lisant les descriptions de `assistant/outils/descriptions.py` et la **consigne** (`CONSIGNE`, passée avec `system=`).
-- **La mémoire** : la liste `conversation` garde questions, demandes d'outils et résultats. « Pourquoi ? » ne contient ni client ni outil : le LLM comprend grâce à l'historique, et grâce à une phrase ajoutée à la **consigne** (`system=`) : « le conseiller a ouvert la fiche du client 6230-BSUXY ». Elle ne peut pas aller dans la conversation : l'API n'accepte que les rôles `user` et `assistant` dans `messages`.
+- **La mémoire** : la liste `conversation` garde questions, demandes d'outils et résultats. « Pourquoi ? » ne contient ni client ni outil : le LLM comprend grâce à l'historique, et grâce à une ligne ajoutée devant chaque question : « (Fiche ouverte : client 6230-BSUXY.) ». La consigne, elle, ne change jamais : si on la modifie en cours de discussion, l'API refuse la requête.
 - **Trois garde-fous** :
   - `executer` ne plante jamais : en cas de problème, elle renvoie « Erreur : … » au LLM, qui peut corriger son appel ;
   - `max_etapes=5` empêche une boucle infinie ;
@@ -492,12 +501,15 @@ python 2_ia_generative/12_evaluer_agent.py
 ✅ Pourquoi le client 6230-BSUXY est-il à risque ? | expliquer_risque | expliquer_risque
 ...
 ✅ Bonjour ! | aucun | aucun
-10 / 10
+...
+avec consigne et descriptions : 10 / 10
+sans consigne ni descriptions : 8 / 10
 ```
 
 🧠 **À comprendre** :
 
 - On évalue l'agent **comme un classifieur** (étape 4) : des questions écrites à la main avec la bonne réponse (l'outil attendu), et on compte les bons choix.
+- **L'expérience** : on rejoue les mêmes questions **sans** la consigne ni les descriptions. Le score baisse (8 / 10) : ce texte sert vraiment au LLM à choisir.
 - Les questions « aucun » sont importantes : un bon agent n'appelle **pas** d'outil pour dire bonjour.
 - 10 questions, c'est peu : une erreur coûte 10 points. Pour aller plus loin, il faudrait plus de questions, et mesurer aussi les **arguments** choisis et la **fidélité** des réponses (le chiffre cité est-il celui de l'outil ?).
 

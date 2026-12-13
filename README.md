@@ -8,6 +8,37 @@ Un conseiller clientèle demande en français : « ce client risque-t-il de part
 >
 > 🎤 Pourquoi chaque choix, les chiffres obtenus, le plan de l'exposé et les questions probables avec leurs réponses : **[EXPLICATIONS.md](EXPLICATIONS.md)**.
 
+## Le rôle de chaque notion
+
+| Notion | Rôle dans l'application | Si on l'enlève |
+|---|---|---|
+| **Classification** (IA prédictive) | prédit la probabilité de départ, explique les facteurs, rejoue la prédiction après un changement | le LLM ne connaît pas nos clients : il ne peut pas donner de chiffre fiable |
+| **Tool use** (IA générative) | comprend la question, choisit l'outil, remplit les arguments, rédige la réponse | le conseiller doit manipuler le modèle lui-même |
+
+## Les résultats des expériences
+
+### Classification : modèle « bête » contre régression logistique
+
+Mesuré sur les 1 409 clients du test, jamais vus à l'entraînement (`python 1_ia_predictive/04_evaluer_modele.py`).
+
+| Modèle | Exactitude | AUC | Score de Brier |
+|---|---|---|---|
+| modèle bête (le même risque pour tout le monde) | 0,735 | 0,500 | 0,195 |
+| **régression logistique** | **0,793** | **0,837** | **0,140** |
+
+L'exactitude seule est trompeuse : le modèle bête a 73,5 % de bonnes réponses sans repérer un seul départ. Au seuil de 0,5, la régression logistique a une précision de 0,63 et un rappel de 0,53 ; au seuil de 0,2, un rappel de 0,85 pour une précision de 0,47.
+
+### Tool use : avec ou sans consigne et descriptions des outils
+
+10 questions annotées à la main avec l'outil attendu (`python 2_ia_generative/12_evaluer_agent.py`), Claude Opus 5.5, le 13 décembre 2026.
+
+| Version | Bon outil choisi |
+|---|---|
+| avec la consigne et les descriptions | **10 / 10** |
+| sans consigne ni descriptions (le LLM ne voit que les noms) | 8 / 10 |
+
+Les deux erreurs sans descriptions : « Pourquoi le client est-il à risque ? » et « partirait-il moins s'il payait par carte ? » ont appelé `predire_risque`. Le prompt change donc les choix de l'agent. Avec 10 questions, c'est un ordre de grandeur.
+
 ## Installation
 
 Python 3.10 ou plus récent. Depuis ce dossier :
@@ -84,7 +115,7 @@ Ces fichiers n'ont pas de numéro, car un fichier dont le nom commence par un ch
 
 ## Les données
 
-**Telco Customer Churn**, IBM, licence Apache 2.0 : 7 043 clients d'un opérateur télécom américain et la cible `Churn` (le client est-il parti ?), 26,5 % de départs.
+**Telco Customer Churn**, IBM ([dépôt d'origine](https://github.com/IBM/telco-customer-churn-on-icp4d)), licence Apache 2.0 : 7 043 clients d'un opérateur télécom américain et la cible `Churn` (le client est-il parti ?), 26,5 % de départs.
 
 ## Limites
 

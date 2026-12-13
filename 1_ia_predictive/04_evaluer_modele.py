@@ -2,7 +2,9 @@
 from assistant import chemins
 import joblib
 import pandas as pd
-from sklearn.metrics import confusion_matrix, precision_score, recall_score, roc_auc_score
+from sklearn.dummy import DummyClassifier
+from sklearn.metrics import (accuracy_score, brier_score_loss, confusion_matrix, precision_score, recall_score,
+                             roc_auc_score)
 
 modele = joblib.load(chemins.MODELE)
 test = pd.read_csv(chemins.TEST)
@@ -11,6 +13,14 @@ y_test = test["churn"]
 
 proba = modele.predict_proba(X_test)[:, 1]
 prediction = (proba >= 0.5).astype(int)
+
+# Expérience : le modèle « bête » (il donne à tout le monde le taux de départ moyen) contre la régression logistique,
+# tous les deux sur les clients du test
+train = pd.read_csv(chemins.TRAIN)
+bete = DummyClassifier(strategy="prior").fit(train.drop(columns=["customerID", "churn"]), train["churn"])
+for nom, p in [("modèle bête", bete.predict_proba(X_test)[:, 1]), ("régression logistique", proba)]:
+    print(f"{nom:22} exactitude {accuracy_score(y_test, p >= 0.5):.3f} | AUC {roc_auc_score(y_test, p):.3f}"
+          f" | Brier {brier_score_loss(y_test, p):.3f}")
 
 vn, fp, fn, vp = confusion_matrix(y_test, prediction).ravel()
 print("vrais négatifs", vn, "| fausses alertes", fp, "| départs ratés", fn, "| départs repérés", vp)
