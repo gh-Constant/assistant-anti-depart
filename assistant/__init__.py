@@ -1,4 +1,6 @@
-"""Le code réutilisé par les scripts numérotés : chemins, connexion au LLM, agent et outils.
+"""Le code de l'assistant anti-départ.
 
-Installé en mode modifiable par requirements.txt (ligne -e .), il s'importe depuis n'importe quel dossier.
+donnees.py  lit et découpe les données clients
+outils.py   IA prédictive : prédire, expliquer, simuler
+agent.py    IA générative : le LLM et la boucle d'appel d'outils
 """

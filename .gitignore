@@ -2,12 +2,5 @@
 .env
 # Fichiers de travail
 __pycache__/
-.pytest_cache/
-.ipynb_checkpoints/
 .DS_Store
 .venv/
-# Fichiers d'outils locaux, sans rapport avec le projet
-.github/modernize/
-# Fichiers créés par l'installation du paquet assistant/
-*.egg-info/
-build/

@@ -1,10 +1,7 @@
-pandas>=2.2
 numpy
+pandas>=2.2
 scikit-learn>=1.6,<1.10
 joblib
 anthropic>=2.15
 python-dotenv
 streamlit>=1.40
-
-# Le code du projet (dossier assistant/), installé en mode modifiable : importable depuis tous les dossiers
--e .
