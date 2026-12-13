@@ -24,6 +24,8 @@ source .venv/bin/activate        # Windows : .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
+Sur Mac, XGBoost demande en plus la bibliothèque OpenMP : `brew install libomp`.
+
 Puis la clé d'API :
 
 ```bash
@@ -85,22 +87,25 @@ Pour une question du conseiller :
 
 - **8 variables** (ancienneté, plus de 65 ans, contrat, internet, paiement, sécurité, support, facture électronique) : celles qu'un conseiller peut lire sur une fiche et, pour certaines, proposer de changer.
 - **Préparation** : les nombres sont standardisés, les catégories encodées en colonnes 0/1 (*one-hot*), pour ne pas inventer d'ordre entre elles.
-- **Régression logistique** : elle donne une probabilité et chaque facteur s'explique par son poids.
+- **Régression logistique** : elle donne une probabilité et chaque facteur s'explique par son poids. XGBoost fait à peine mieux (voir les résultats).
 - **Explications** : contribution de chaque variable = poids × écart au client moyen (les valeurs SHAP d'un modèle linéaire).
 - **Niveaux** : faible sous 20 %, élevé à partir de 50 %.
 
 ## Les résultats des expériences
 
-### Classification : modèle « bête » contre régression logistique
+### Classification : modèle « bête », régression logistique et XGBoost
 
 Mesuré sur les 1 409 clients du test, jamais vus à l'entraînement (`python evaluer_modele.py`).
 
 | Modèle | Exactitude | AUC | Score de Brier |
 |---|---|---|---|
 | modèle bête (le même risque pour tout le monde) | 0,735 | 0,500 | 0,195 |
-| **régression logistique** | **0,793** | **0,837** | **0,140** |
+| **régression logistique** (retenue) | **0,793** | **0,837** | **0,140** |
+| XGBoost (112 arbres, arrêt anticipé) | 0,801 | 0,842 | 0,137 |
 
 L'exactitude seule est trompeuse : le modèle bête a 73,5 % de bonnes réponses sans repérer un seul départ. Au seuil de 0,5, la régression logistique a une précision de 0,63 et un rappel de 0,53 ; au seuil de 0,2, un rappel de 0,85 pour une précision de 0,47.
+
+XGBoost (boosting d'arbres, TP3), avec les mêmes 8 variables, ne gagne que 0,005 d'AUC. Nous gardons la régression logistique : ses poids donnent une explication directe et exacte de chaque prédiction, ce que demande le « pourquoi ? » du conseiller, pour une performance presque égale.
 
 ### Tool use : avec ou sans consigne et descriptions des outils
 

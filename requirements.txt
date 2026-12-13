@@ -2,6 +2,7 @@ numpy
 pandas>=2.2
 scikit-learn>=1.6,<1.10
 joblib
+xgboost>=2.1
 anthropic>=2.15
 python-dotenv
 gradio>=6,<7
