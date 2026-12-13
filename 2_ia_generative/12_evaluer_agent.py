@@ -16,17 +16,28 @@ QUESTIONS = [
 ]
 
 
-def premier_outil(question):
-    reponse = client.beta.messages.create(model=MODELE, **REGLAGES, system=CONSIGNE, tools=OUTILS,
+def premier_outil(question, consigne, outils):
+    reponse = client.beta.messages.create(model=MODELE, **REGLAGES, system=consigne, tools=outils,
                                           messages=[{"role": "user", "content": question}])
     appels = [bloc.name for bloc in reponse.content if bloc.type == "tool_use"]
     return appels[0] if appels else "aucun"
 
 
+# Expérience : la consigne et les descriptions des outils sont le « prompt » de l'agent. Que se passe-t-il sans elles ?
+# Sans elles, le LLM ne voit plus que le nom des outils et de leurs paramètres.
+OUTILS_SANS_DESCRIPTION = [{**outil, "description": ""} for outil in OUTILS]
+VERSIONS = [("avec consigne et descriptions", CONSIGNE, OUTILS),
+            ("sans consigne ni descriptions", "Tu es un assistant.", OUTILS_SANS_DESCRIPTION)]
+
 if __name__ == "__main__":
-    bons = 0
-    for question, attendu in QUESTIONS:
-        obtenu = premier_outil(question)
-        bons += obtenu == attendu
-        print("✅" if obtenu == attendu else "❌", question, "|", attendu, "|", obtenu)
-    print(bons, "/", len(QUESTIONS))
+    scores = []
+    for version, consigne, outils in VERSIONS:
+        print(f"--- {version}")
+        bons = 0
+        for question, attendu in QUESTIONS:
+            obtenu = premier_outil(question, consigne, outils)
+            bons += obtenu == attendu
+            print("✅" if obtenu == attendu else "❌", question, "|", attendu, "|", obtenu)
+        scores.append(f"{version} : {bons} / {len(QUESTIONS)}")
+    print()
+    print("\n".join(scores))

@@ -1,6 +1,6 @@
 pandas>=2.2
 numpy
-scikit-learn>=1.6
+scikit-learn>=1.6,<1.10
 joblib
 anthropic>=2.15
 python-dotenv

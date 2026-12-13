@@ -2,28 +2,28 @@
 from assistant import chemins
 import pandas as pd
 
-# On lis le csv telco_churn.csv (il répertorie le churn de chaque personne en fonctions de critéres)
+# On lit les données : une ligne par client, avec ses caractéristiques et s'il est parti (Churn)
 df = pd.read_csv(chemins.DONNEES)
 
-# On affiche la tailles du tableaux en affichant le nombre de personnes
+# La taille du tableau : (nombre de clients, nombre de colonnes)
 print(df.shape)
 
-# On affiche plus spécifiquement en exemple la premiére personne
+# Le premier client, en exemple
 print(df.iloc[0])
 
-# pas compris à quoi sa sert d'affiche le nombre d'endroit ou y'a churn ? y'a pas churn dans chaque personne en flase ou true ?
+# Combien de clients sont partis (Yes) et restés (No)
 print(df["Churn"].value_counts())
-# On affiche le pourcnetage de cas ou la personne à churn = Yes
+# La part des clients partis : 26,5 %, donc des classes déséquilibrées
 print((df["Churn"] == "Yes").mean())
 
-# Création d'une colonne parti
+# Une colonne 1 (parti) / 0 (resté), pour pouvoir faire des moyennes
 df["parti"] = (df["Churn"] == "Yes").astype(int)
-# Affichage du pourcentage de churn en fonction du contrat
+# Le taux de départ selon le contrat
 print(df.groupby("Contract")["parti"].mean())
-# Affichage du pourcentage de churn en fonction de la connexion internet
+# Le taux de départ selon l'accès internet
 print(df.groupby("InternetService")["parti"].mean())
 
-# on crée des les tranches de (-1 à 6,7 à 12, 13 à 24, 25, 48 49 à 72) depuis le tableaux des clients
+# On range les clients par tranche d'ancienneté en mois : 0-6, 7-12, 13-24, 25-48, 49-72
 tranches = pd.cut(df["tenure"], bins=[-1, 6, 12, 24, 48, 72])
-# On affiche les clients en triant par groupby leur tranches en affichant à coté le pourcnetage de parti/churn
+# Le taux de départ de chaque tranche
 print(df.groupby(tranches, observed=True)["parti"].mean())
